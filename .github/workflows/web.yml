@@ -1,0 +1,24 @@
+name: WEB
+run-name: web ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { required: true, type: string }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env: { TAG: '${{ inputs.tag }}' }
+        run: |
+          mkdir src && unzip -q "web/${TAG%-*}.bin" -d src
+          P=$(find src -name package.json -not -path '*/node_modules/*' | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          cd "$(dirname "$P")"
+          npm install --no-audit --no-fund
+          npm run build
+          for d in dist build out; do if [ -f $d/index.html ]; then cp -r $d "$GITHUB_WORKSPACE/www"; break; fi; done
+          test -f "$GITHUB_WORKSPACE/www/index.html"
+      - uses: actions/upload-artifact@v4
+        with: { name: www, path: www, retention-days: 1 }
