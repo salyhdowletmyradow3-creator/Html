@@ -5,11 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: unzip -o html2apk.zip
+      - name: Unzip
+        run: |
+          Z=$(git -c core.quotepath=false log --diff-filter=AMR --name-only --pretty=format: -- '*.zip' | while IFS= read -r f; do [ -f "$f" ] && echo "$f" && break; done)
+          if [ -z "$Z" ]; then echo "Repoda zip fayl yok"; ls -la; exit 1; fi
+          echo "Zip: $Z"
+          unzip -o "$Z"
       - run: gradle :template:assembleRelease
       - run: mkdir -p app/src/main/assets && cp template/build/outputs/apk/release/template-release-unsigned.apk app/src/main/assets/template.apk
       - run: gradle :app:assembleDebug
